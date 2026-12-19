@@ -9,15 +9,23 @@ from sklearn.exceptions import ConvergenceWarning
 from xgboost import XGBRegressor
 import argparse
 import warnings
+from pathlib import Path
+import kagglehub
 
 warnings.filterwarnings("ignore", category=ConvergenceWarning)
 warnings.filterwarnings("ignore", category=UserWarning)
 
 parser = argparse.ArgumentParser()
 
-parser.add_argument('--traindata', type=str, default="D:/Machine learning course/project-nyc-taxi-trip-duration/feature engineered split/train.csv")
-parser.add_argument('--valdata', type=str, default="D:/Machine learning course/project-nyc-taxi-trip-duration/feature engineered split/val.csv")
-parser.add_argument('--testdata', type=str, default="D:/Machine learning course/project-nyc-taxi-trip-duration/feature engineered split/test.csv")
+KAGGLE_DATASET = "anasahmedokda/nyc-taxi-trip-duration-data-splits"
+FE_FOLDER = "feature engineered split"
+
+parser.add_argument('--datadir', type=str, default=None,
+                    help='folder containing train.csv/val.csv/test.csv. '
+                         'If omitted, it is downloaded from Kaggle')
+parser.add_argument('--traindata', type=str, default=None)
+parser.add_argument('--valdata', type=str, default=None)
+parser.add_argument('--testdata', type=str, default=None)
 
 parser.add_argument('--preprocessing', type = int ,default = 2, help = '0 for no processing, 1 for min/max scaling,'
                                                                        ' 2 for StandardScaling and 3 for RobustScaler')
@@ -30,6 +38,20 @@ parser.add_argument('--model', type=int, default =1, help = '0 for Ridge(alpha=1
                                                                          '1 for xgboost model')
 
 args = parser.parse_args()
+
+def resolve_paths(args):
+    if args.datadir:
+        d = Path(args.datadir)
+    else:
+        d = Path(kagglehub.dataset_download(KAGGLE_DATASET)) / FE_FOLDER
+    paths = {
+        "train": args.traindata or d / "train.csv",
+        "val":   args.valdata   or d / "val.csv",
+        "test":  args.testdata  or d / "test.csv",
+    }
+    for name, p in paths.items():
+        assert Path(p).exists(), f"{name} not found: {p}"
+    return paths
 
 
 def RobustScaling(training,validating,testing):
@@ -117,9 +139,10 @@ def crossRidge(training,validating,trainT,valT):
 
 if __name__ == "__main__":
     '''Reading the data'''
-    train = pd.read_csv(args.traindata)
-    val = pd.read_csv(args.valdata)
-    test = pd.read_csv(args.testdata)
+    paths = resolve_paths(args)
+    train = pd.read_csv(paths["train"])
+    val   = pd.read_csv(paths["val"])
+    test  = pd.read_csv(paths["test"])
     '''separating features and targets'''
     train_x = train.iloc[:, :-1]
     train_t = train.iloc[:,-1]

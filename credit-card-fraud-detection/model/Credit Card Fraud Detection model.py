@@ -1,22 +1,35 @@
 import pandas as pd
 import numpy as np
-from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import accuracy_score, precision_recall_curve, confusion_matrix, f1_score
-from imblearn.under_sampling import RandomUnderSampler
+import matplotlib.pyplot as plt
+import warnings
 from collections import Counter
+
+from sklearn.linear_model import LogisticRegression
+from sklearn.preprocessing import PolynomialFeatures
+from sklearn.metrics import *
+from sklearn.model_selection import StratifiedKFold, cross_val_predict, cross_val_score, RandomizedSearchCV, GridSearchCV
+from sklearn.ensemble import RandomForestClassifier, VotingClassifier
+
+from imblearn.under_sampling import RandomUnderSampler
 from imblearn.over_sampling import SMOTE
 from imblearn.pipeline import Pipeline as pipe
-from sklearn.model_selection import StratifiedKFold, cross_val_predict, cross_val_score
-from sklearn.ensemble import RandomForestClassifier, VotingClassifier
+from imblearn.pipeline import make_pipeline as imbalanced_make_pipeline
+
 from xgboost import XGBClassifier
 
-train = pd.read_csv("D:/Machine learning course/project(2)/engineered data/train.csv",index_col=0)
-val = pd.read_csv("D:/Machine learning course/project(2)/engineered data/val.csv",index_col=0)
+warnings.filterwarnings("ignore", category=FutureWarning)
+warnings.filterwarnings("ignore", category=UserWarning)
 
-X_train = train.iloc[:,:-1]
-y_train = train.iloc[:,-1]
-X_val = val.iloc[:,:-1]
-y_val = val.iloc[:,-1]
+# ======================================================================
+# Data loading used by the first group of experiments (train/val only)
+# ======================================================================
+# train = pd.read_csv("D:/Machine learning course/project(2)/engineered data/train.csv",index_col=0)
+# val = pd.read_csv("D:/Machine learning course/project(2)/engineered data/val.csv",index_col=0)
+#
+# X_train = train.iloc[:,:-1]
+# y_train = train.iloc[:,-1]
+# X_val = val.iloc[:,:-1]
+# y_val = val.iloc[:,-1]
 
 ''' classical sklearn.LogisticRegression'''
 # model = LogisticRegression()
@@ -218,23 +231,9 @@ y_val = val.iloc[:,-1]
 # print(f"Standard Deviation: {scores.std()}") # Standard Deviation: 0.06435781729040531
 
 
-import pandas as pd
-import numpy as np
-from sklearn.linear_model import LogisticRegression
-from sklearn.preprocessing import PolynomialFeatures
-from sklearn.metrics import *
-from sklearn.model_selection import StratifiedKFold, cross_val_predict, cross_val_score, RandomizedSearchCV, GridSearchCV
-from sklearn.ensemble import RandomForestClassifier, VotingClassifier
-from imblearn.under_sampling import RandomUnderSampler
-from imblearn.over_sampling import SMOTE
-from imblearn.pipeline import make_pipeline as imbalanced_make_pipeline
-from collections import Counter
-from xgboost import XGBClassifier
-import matplotlib.pyplot as plt
-import warnings
-warnings.filterwarnings("ignore", category=FutureWarning)
-warnings.filterwarnings("ignore", category=UserWarning)
-
+# ======================================================================
+# Data loading used by the second group of experiments (and XGBoost)
+# ======================================================================
 X_train_train = pd.read_csv("D:/Machine learning course/credit card fraud detection/engineered data/X_train_train.csv",index_col=0)
 y_train_train = pd.read_csv("D:/Machine learning course/credit card fraud detection/engineered data/y_train_train.csv",index_col=0)
 
@@ -247,56 +246,7 @@ y_train = pd.read_csv("D:/Machine learning course/credit card fraud detection/en
 X_test = pd.read_csv("D:/Machine learning course/credit card fraud detection/engineered data/X_test.csv",index_col=0)
 y_test = pd.read_csv("D:/Machine learning course/credit card fraud detection/engineered data/y_test.csv",index_col=0)
 
-'''Over sampling'''
-# accuracy_lst = []
-# precision_lst = []
-# recall_lst = []
-# f1_lst = []
-# auc_lst = []
-# threshold_lst = []
-#
-# sss = StratifiedKFold(n_splits=5, random_state=None, shuffle=False)
-#
-# model = LogisticRegression(solver='liblinear')
-#
-# params = {"penalty": ['l1', 'l2'], 'C': [0.001, 0.01, 0.1, 1, 10, 100, 1000]}
-#
-# wrapper = RandomizedSearchCV(model, params, n_iter=4, scoring = 'f1', cv=3)
-#
-# for train_index, test_index in sss.split(X_train_train, y_train_train):
-#     my_pipeline = imbalanced_make_pipeline(SMOTE(sampling_strategy=.5, random_state=0), wrapper)
-#     pip = my_pipeline.fit(X_train_train.iloc[train_index], y_train_train.iloc[train_index])
-#     best_est = wrapper.best_estimator_
-#
-#     prob = best_est.predict_proba(X_train_train.iloc[test_index])[:,1]
-#
-#     precision, recall, threshold = precision_recall_curve(y_train_train.iloc[test_index], prob)
-#     precision, recall = precision[:-1], recall[:-1]
-#
-#     f1 = 2*precision*recall/(precision+recall + 1e-10)
-#
-#     best_threshold_idx = np.argmax(f1)
-#     best_threshold = threshold[best_threshold_idx]
-#
-#     predicted = (prob >= best_threshold).astype(int)
-#
-#     accuracy_lst.append(accuracy_score(
-#         y_train_train.iloc[test_index], predicted)
-#     )
-#     precision_lst.append(precision_score(
-#         y_train_train.iloc[test_index], predicted)
-#     )
-#     recall_lst.append(recall_score(
-#         y_train_train.iloc[test_index], predicted)
-#     )
-#     f1_lst.append(f1_score(
-#         y_train_train.iloc[test_index], predicted)
-#     )
-#     auc_lst.append(roc_auc_score(
-#         y_train_train.iloc[test_index], predicted)
-#     )
-#     threshold_lst.append(best_threshold)
-#
+
 # print('------Cross validation Train-------')
 # print("accuracy: {}".format(np.mean(accuracy_lst)))
 # print("precision: {}".format(np.mean(precision_lst)))
@@ -359,6 +309,47 @@ y_test = pd.read_csv("D:/Machine learning course/credit card fraud detection/eng
 # print('confusion matrix',conf)
 # tn, fp, fn, tp = conf.ravel()
 # print(f"\nTN={tn}, FP={fp}, FN={fn}, TP={tp}")
+
+'''voting'''
+# model1 = RandomForestClassifier(n_estimators=100, max_depth=10, class_weight='balanced', random_state=0)
+# model2 = LogisticRegression(solver = 'lbfgs', class_weight = {0:1,1:10},max_iter=500) # (importance = 10) was manually selected
+#
+# voting_model = VotingClassifier(estimators=[('randomforest',model1),
+#                                             ('logistic',model2)
+#                                             ],
+#                                 voting = 'soft',
+#                                 weights = [2, 1.5]
+#                                 )
+#
+# skf = StratifiedKFold(n_splits=5, shuffle=True, random_state=0)
+#
+# y_train_pred_prob = cross_val_predict(voting_model, X_train, y_train, cv=skf, method='predict_proba')[:, 1]
+#
+# precision, recall, thresholds = precision_recall_curve(y_train, y_train_pred_prob)
+# f1 = 2 * (precision * recall) / (precision + recall)
+#
+# best_threshold_idx = np.argmax(f1)
+# best_threshold = thresholds[best_threshold_idx]
+#
+# voting_model.fit(X_train, y_train)
+#
+# y_val_pred_prob = voting_model.predict_proba(X_val)[:, 1]
+# y_val_pred = (y_val_pred_prob >= best_threshold).astype(int)
+#
+# val_f1 = f1_score(y_val, y_val_pred)
+# conf = confusion_matrix(y_val, y_val_pred)
+#
+# print('f1',val_f1)
+# print('confusion matrix',conf)
+#
+#
+# tn, fp, fn, tp = conf.ravel()
+# print(f"\nTN={tn}, FP={fp}, FN={fn}, TP={tp}")
+#
+# scores = cross_val_score(voting_model, X_train, y_train, cv=5, scoring='f1')
+# print(f"F1 Scores: {scores}") # F1 Scores: [0.64705882 0.76923077 0.83333333 0.81081081 0.76923077]
+# print(f"Standard Deviation: {scores.std()}") # Standard Deviation: 0.06435781729040531
+
 
 '''XGBoost Boosting Classifier'''
 model = XGBClassifier(
@@ -439,44 +430,4 @@ print(f'\nConfusion Matrix:\n{conf}')
 
 tn, fp, fn, tp = conf.ravel()
 print(f"TN={tn}, FP={fp}, FN={fn}, TP={tp}")
-
-'''voting'''
-# model1 = RandomForestClassifier(n_estimators=100, max_depth=10, class_weight='balanced', random_state=0)
-# model2 = LogisticRegression(solver = 'lbfgs', class_weight = {0:1,1:10},max_iter=500) # (importance = 10) was manually selected
-#
-# voting_model = VotingClassifier(estimators=[('randomforest',model1),
-#                                             ('logistic',model2)
-#                                             ],
-#                                 voting = 'soft',
-#                                 weights = [2, 1.5]
-#                                 )
-#
-# skf = StratifiedKFold(n_splits=5, shuffle=True, random_state=0)
-#
-# y_train_pred_prob = cross_val_predict(voting_model, X_train, y_train, cv=skf, method='predict_proba')[:, 1]
-#
-# precision, recall, thresholds = precision_recall_curve(y_train, y_train_pred_prob)
-# f1 = 2 * (precision * recall) / (precision + recall)
-#
-# best_threshold_idx = np.argmax(f1)
-# best_threshold = thresholds[best_threshold_idx]
-#
-# voting_model.fit(X_train, y_train)
-#
-# y_val_pred_prob = voting_model.predict_proba(X_val)[:, 1]
-# y_val_pred = (y_val_pred_prob >= best_threshold).astype(int)
-#
-# val_f1 = f1_score(y_val, y_val_pred)
-# conf = confusion_matrix(y_val, y_val_pred)
-#
-# print('f1',val_f1)
-# print('confusion matrix',conf)
-#
-#
-# tn, fp, fn, tp = conf.ravel()
-# print(f"\nTN={tn}, FP={fp}, FN={fn}, TP={tp}")
-#
-# scores = cross_val_score(voting_model, X_train, y_train, cv=5, scoring='f1')
-# print(f"F1 Scores: {scores}") # F1 Scores: [0.64705882 0.76923077 0.83333333 0.81081081 0.76923077]
-# print(f"Standard Deviation: {scores.std()}") # Standard Deviation: 0.06435781729040531
 

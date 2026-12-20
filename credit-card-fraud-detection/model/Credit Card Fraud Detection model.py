@@ -292,7 +292,7 @@ plt.xlabel('Recall')
 plt.ylabel('Precision')
 plt.grid(True, linestyle='--', alpha=0.6)
 plt.legend()
-plt.show()
+plt.savefig("precision_recall_curve.png", bbox_inches="tight")
 
 
 results_f1 = []
@@ -318,7 +318,7 @@ plt.title('F1 Score vs. Threshold (Look for a Plateau!)')
 plt.xlabel('Threshold')
 plt.ylabel('F1 Score')
 plt.legend()
-plt.show()
+plt.savefig("f1_threshold_curve.png", bbox_inches="tight")
 
 y_test_pred_prob = model.predict_proba(X_test)[:, 1]
 y_test_pred_final = (y_test_pred_prob >= best_threshold).astype(int)

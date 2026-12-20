@@ -16,6 +16,8 @@ from imblearn.pipeline import Pipeline as pipe
 from imblearn.pipeline import make_pipeline as imbalanced_make_pipeline
 
 from xgboost import XGBClassifier
+import kagglehub
+import os
 
 warnings.filterwarnings("ignore", category=FutureWarning)
 warnings.filterwarnings("ignore", category=UserWarning)
@@ -234,121 +236,23 @@ warnings.filterwarnings("ignore", category=UserWarning)
 # ======================================================================
 # Data loading used by the second group of experiments (and XGBoost)
 # ======================================================================
-X_train_train = pd.read_csv("D:/Machine learning course/credit card fraud detection/engineered data/X_train_train.csv",index_col=0)
-y_train_train = pd.read_csv("D:/Machine learning course/credit card fraud detection/engineered data/y_train_train.csv",index_col=0)
 
-X_val = pd.read_csv("D:/Machine learning course/credit card fraud detection/engineered data/X_val.csv",index_col=0)
-y_val = pd.read_csv("D:/Machine learning course/credit card fraud detection/engineered data/y_val.csv",index_col=0)
+path = kagglehub.dataset_download(
+    "anasahmedokda/raw-credit-card-proj-data"
+)
+data_path = os.path.join(path, "engineered data")
 
-X_train = pd.read_csv("D:/Machine learning course/credit card fraud detection/engineered data/X_train.csv",index_col=0)
-y_train = pd.read_csv("D:/Machine learning course/credit card fraud detection/engineered data/y_train.csv",index_col=0)
+X_train_train = pd.read_csv(os.path.join(data_path, "X_train_train.csv"), index_col=0)
+y_train_train = pd.read_csv(os.path.join(data_path, "y_train_train.csv"), index_col=0)
 
-X_test = pd.read_csv("D:/Machine learning course/credit card fraud detection/engineered data/X_test.csv",index_col=0)
-y_test = pd.read_csv("D:/Machine learning course/credit card fraud detection/engineered data/y_test.csv",index_col=0)
+X_val = pd.read_csv(os.path.join(data_path, "X_val.csv"), index_col=0)
+y_val = pd.read_csv(os.path.join(data_path, "y_val.csv"), index_col=0)
 
+X_train = pd.read_csv(os.path.join(data_path, "X_train.csv"), index_col=0)
+y_train = pd.read_csv(os.path.join(data_path, "y_train.csv"), index_col=0)
 
-# print('------Cross validation Train-------')
-# print("accuracy: {}".format(np.mean(accuracy_lst)))
-# print("precision: {}".format(np.mean(precision_lst)))
-# print("recall: {}".format(np.mean(recall_lst)))
-# print("f1: {}".format(np.mean(f1_lst)))
-# print("threshold : {}".format(np.mean(threshold_lst)))
-#
-# Threshold = np.mean(threshold_lst)
-#
-# y_test_pred_prob = best_est.predict_proba(X_val)[:,1]
-#
-# y_test_pred = (y_test_pred_prob >= Threshold).astype(int)
-# print('---------Val-----------')
-# print('accuracy :',accuracy_score(y_val, y_test_pred))
-# print('precision :',precision_score(y_val, y_test_pred))
-# print('recall score',recall_score(y_val, y_test_pred))
-# print('f1 score',f1_score(y_val, y_test_pred))
-# print('auc score',roc_auc_score(y_val, y_test_pred))
-#
-# final_wrapper = RandomizedSearchCV(model, params, n_iter=4, scoring = 'f1', cv=3)
-#
-# my_pipeline = imbalanced_make_pipeline(SMOTE(sampling_strategy=.5, random_state=0), final_wrapper)
-# pip = my_pipeline.fit(X_train, y_train)
-# best_estimator = final_wrapper.best_estimator_
-# prob = best_estimator.predict_proba(X_test)[:,1]
-# y_test_pred = (prob >= Threshold).astype(int)
-# print('---------test-------')
-# print('accuracy :',accuracy_score(y_test, y_test_pred))
-# print('precision :',precision_score(y_test, y_test_pred))
-# print('recall score',recall_score(y_test, y_test_pred))
-# print('f1 score',f1_score(y_test, y_test_pred))
-# print('auc score',roc_auc_score(y_test, y_test_pred))
-
-'''Decision trees'''
-# model = RandomForestClassifier(n_estimators=100, max_depth=10, class_weight='balanced', random_state=0)
-#
-# model.fit(X_train, y_train)
-# y_train_pred_prob = model.predict_proba(X_train)[:, 1]
-#
-# precision, recall, thresholds = precision_recall_curve(y_train, y_train_pred_prob)
-# precision, recall = precision[:-1], recall[:-1]
-# f1 = 2 * (precision * recall) / (precision + recall )
-#
-# best_threshold_idx = np.argmax(f1)
-# best_threshold = thresholds[best_threshold_idx]
-#
-# model.fit(X_train, y_train)
-#
-# y_test_pred_prob = model.predict_proba(X_test)[:, 1]
-# y_test_pred = (y_test_pred_prob >= best_threshold).astype(int)
-#
-#
-# print('accuracy :',accuracy_score(y_test, y_test_pred))
-# print('precision :',precision_score(y_test, y_test_pred))
-# print('recall score',recall_score(y_test, y_test_pred))
-# print('f1 score',f1_score(y_test, y_test_pred))
-# print('auc score',roc_auc_score(y_test, y_test_pred))
-#
-# conf = confusion_matrix(y_test, y_test_pred)
-# print('confusion matrix',conf)
-# tn, fp, fn, tp = conf.ravel()
-# print(f"\nTN={tn}, FP={fp}, FN={fn}, TP={tp}")
-
-'''voting'''
-# model1 = RandomForestClassifier(n_estimators=100, max_depth=10, class_weight='balanced', random_state=0)
-# model2 = LogisticRegression(solver = 'lbfgs', class_weight = {0:1,1:10},max_iter=500) # (importance = 10) was manually selected
-#
-# voting_model = VotingClassifier(estimators=[('randomforest',model1),
-#                                             ('logistic',model2)
-#                                             ],
-#                                 voting = 'soft',
-#                                 weights = [2, 1.5]
-#                                 )
-#
-# skf = StratifiedKFold(n_splits=5, shuffle=True, random_state=0)
-#
-# y_train_pred_prob = cross_val_predict(voting_model, X_train, y_train, cv=skf, method='predict_proba')[:, 1]
-#
-# precision, recall, thresholds = precision_recall_curve(y_train, y_train_pred_prob)
-# f1 = 2 * (precision * recall) / (precision + recall)
-#
-# best_threshold_idx = np.argmax(f1)
-# best_threshold = thresholds[best_threshold_idx]
-#
-# voting_model.fit(X_train, y_train)
-#
-# y_val_pred_prob = voting_model.predict_proba(X_val)[:, 1]
-# y_val_pred = (y_val_pred_prob >= best_threshold).astype(int)
-#
-# val_f1 = f1_score(y_val, y_val_pred)
-# conf = confusion_matrix(y_val, y_val_pred)
-#
-# print('f1',val_f1)
-# print('confusion matrix',conf)
-#
-#
-# tn, fp, fn, tp = conf.ravel()
-# print(f"\nTN={tn}, FP={fp}, FN={fn}, TP={tp}")
-#
-# scores = cross_val_score(voting_model, X_train, y_train, cv=5, scoring='f1')
-# print(f"F1 Scores: {scores}") # F1 Scores: [0.64705882 0.76923077 0.83333333 0.81081081 0.76923077]
-# print(f"Standard Deviation: {scores.std()}") # Standard Deviation: 0.06435781729040531
+X_test = pd.read_csv(os.path.join(data_path, "X_test.csv"), index_col=0)
+y_test = pd.read_csv(os.path.join(data_path, "y_test.csv"), index_col=0)
 
 
 '''XGBoost Boosting Classifier'''

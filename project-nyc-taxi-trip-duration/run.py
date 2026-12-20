@@ -1,5 +1,6 @@
 import runpy
 import sys
 
-sys.argv = ["model.py"] + sys.argv[1:]
-runpy.run_path("model.py", run_name="__main__")
+script = "model/model-nyc-taxi-trip-duration.py"
+sys.argv = [script] + sys.argv[1:]
+runpy.run_path(script, run_name="__main__")

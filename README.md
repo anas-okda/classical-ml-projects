@@ -97,15 +97,17 @@ in my own words.
 
 ### NYC Taxi Trip Duration
 Adapted from "NYC Taxi EDA - Update: The fast & the curious"
-by Heads or Tails: <kernel link>
+by Heads or Tails: <[kernel link](https://www.kaggle.com/code/headsortails/nyc-taxi-eda-update-the-fast-the-curious)>
 
 My additions:
 - Separate train / validation / test workflow
 - Ridge and XGBoost modeling pipeline with command-line options
 
 ### Credit Card Fraud Detection
-Adapted from "Credit Fraud || Dealing with Imbalanced Datasets"
-by Janio Martinez Bachmann: <[kernel link](https://www.kaggle.com/code/headsortails/nyc-taxi-eda-update-the-fast-the-curious)>
+Parts of the EDA are adapted from:
+- "Predicting Fraud with TensorFlow" by Currie32:
+  https://www.kaggle.com/code/currie32/predicting-fraud-with-tensorflow
+- "Credit Fraud || Dealing with Imbalanced Datasets" by Janio Martinez Bachmann: <kernel link>
 
 My additions:
 - Cyclical hour features and log-transformed amount
